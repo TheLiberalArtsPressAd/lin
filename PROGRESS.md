@@ -1,7 +1,7 @@
 # 進度總覽（PROGRESS）
 
 > 最後更新：2026-12-25
-> 目前分支／commit：`main`（TASK-001 內容遷移 commit）
+> 目前分支／commit：`main` @ `9e13c6b`（TASK-001 內容遷移）
 > Repo：`https://github.com/TheLiberalArtsPressAd/lin`
 
 ## 目前狀態
@@ -12,6 +12,7 @@
   - `node --check` 全部 10 個 `.js`／`.mjs` 檔案 → 全部 OK
   - `node tests/link.test.mjs` → 12 pass／0 fail（exit 0）
   - `npm test` → 失敗：找不到 `tests/smoke.mjs`（BUG-001，對應 TASK-002）
+  - 遠端驗證：GitHub API `refs/heads/main` = `9e13c6be1544b367ed30946778ff7dd44c5f1a62`；root 僅含新進度檔案，共 19 個追蹤檔案
 
 ## 本次修改內容（TASK-001）
 
@@ -22,7 +23,7 @@
 
 ## 已完成
 
-- [x] TASK-001：將 LinWeb-Fast 目前進度加入 `TheLiberalArtsPressAd/lin` 並完成 commit／push
+- [x] TASK-001：將 LinWeb-Fast 目前進度加入 `TheLiberalArtsPressAd/lin`（commit `9e13c6b`，push 後遠端已驗證）
 - [x] Overlay 伺服器 `serve.mjs`、`overlay/js/link.js`、`pack.js` 及既有 local-server 模組
 
 ## 未完成
