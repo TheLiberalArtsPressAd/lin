@@ -1,1 +1,14 @@
-﻿*.import
+# Dependencies
+node_modules/
+
+# Local tooling / logs
+.playwright-mcp/
+*.log
+
+# Temporary analysis dumps (local only)
+*-dump.txt
+selected-events.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db

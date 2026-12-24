@@ -1,0 +1,14 @@
+{
+  "name": "linweb-fast",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure frontend single-player Lineage overlay client (zero WASM/PCK/XOR).",
+  "scripts": {
+    "serve": "node serve.mjs",
+    "test": "node tests/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
