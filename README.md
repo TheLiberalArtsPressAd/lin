@@ -4,7 +4,8 @@
 
 ## 目前狀態
 
-- 階段：Plan C Milestone 1→3 實作中（尚未完成）。
+- 階段：Plan C **Milestone 1→3 已完成並通過驗證**（本機單機引擎＋Overlay 伺服器；零 WASM／PCK／XOR）。
+- 驗證摘要：`npm test` 11/11、`tests/link.test.mjs` 12/12、桌面瀏覽器 E2E 全流程 0 錯誤／FPS 60.2／首次進圖傳輸約 2.60 MiB（詳見 [PROGRESS.md](PROGRESS.md)）。
 - 進度：[PROGRESS.md](PROGRESS.md)
 - 下一步：[NEXT_TASK.md](NEXT_TASK.md)
 - 修改紀錄：[WORK_LOG.md](WORK_LOG.md)
@@ -13,9 +14,9 @@
 
 ## 目錄結構
 
-- `serve.mjs`：零依賴 Overlay 靜態伺服器；先讀 `overlay/`，找不到時回退讀取 `../奇岩版天堂/website/`，並提供 `/api/*` 本機 stub。
-- `overlay/js/`：覆寫模組（`link.js`、`pack.js`）與 `local-server/` 單機引擎模組。
-- `tests/`：測試（目前僅 `link.test.mjs`）。
+- `serve.mjs`：零依賴 Overlay 靜態伺服器；先讀 `overlay/`，找不到時回退讀取 `../奇岩版天堂/website/`，提供 `/api/*` 本機 stub、可選資源靜默 fallback、Brotli／gzip 壓縮與 ETag／304。
+- `overlay/js/`：覆寫模組（`link.js`、`pack.js`、`protocol.js`）與 `local-server/` 單機引擎模組（`engine.js`、`data-loader.js`、`combat.js`、`spawns.js`、`inventory.js`、`auto-hunt.js`、`storage.js`）。
+- `tests/`：`smoke.mjs`（11 項驗收測試，`npm test`）、`link.test.mjs`（12 項 link 模組測試）。
 
 ## 本機執行
 
@@ -26,11 +27,11 @@
 
 ```powershell
 node serve.mjs          # http://localhost:8080/
+npm test                # 11 pass
 node tests/link.test.mjs
-npm test                # 目前會失敗：tests/smoke.mjs 尚未建立（見 NEXT_TASK.md）
 ```
 
 ## 備註
 
 - 舊版 `lin` repo 內容已由本專案取代（舊資料仍保留於 Git 歷史）。
-- 暫存分析 dump（`*-dump.txt`、`selected-events.txt`）不納入版控。
+- 原始素材鏡像不會被修改；本機暫存分析 dump（`*-dump.txt`、`selected-events.txt`）已清理，仍列於 `.gitignore`。
