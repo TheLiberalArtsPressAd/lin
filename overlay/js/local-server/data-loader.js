@@ -59,8 +59,10 @@ export function createDataLoader({ base = '/data/', fetchImpl } = {}) {
   }
 
   async function loadAll() {
+    // Required tables reject on failure; optional tables resolve to null.
+    const tableNames = [...REQUIRED_TABLES, ...OPTIONAL_TABLES];
     const entries = await Promise.all(
-      REQUIRED_TABLES.map(async (name) => [name, await fetchTable(name)])
+      tableNames.map(async (name) => [name, await fetchTable(name)])
     );
     const data = Object.fromEntries(entries);
     return optimizeIndexes(data);
@@ -87,6 +89,18 @@ export function optimizeIndexes(raw) {
   const mapNames = data.mapnames || {};
   const skills = Array.isArray(data.skills) ? data.skills : [];
 
+  // Optional tables stay identical to the raw tables when present; a missing
+  // or failed table is exposed as null so callers can feature-detect safely.
+  const names = data.names ?? null;
+  const npcsay = data.npcsay ?? null;
+  const npcfn = data.npcfn ?? null;
+  const npccards = data.npccards ?? null;
+  const polys = data.polys ?? null;
+  const armorsets = data.armorsets ?? null;
+  const skillLearn = data['skill-learn'] ?? null;
+  const spellwhere = data.spellwhere ?? null;
+  const spract = data.spract ?? null;
+
   // items.json mixes `$token` keys (resolved through names.json by look.js)
   // and direct CJK item-name keys (named gear overrides). Build lookups by
   // item template id while keeping the original key for wire messages.
@@ -107,6 +121,15 @@ export function optimizeIndexes(raw) {
   const skillsBySid = new Map();
   for (const skill of skills) {
     if (skill && Number.isInteger(skill.sid)) skillsBySid.set(skill.sid, skill);
+  }
+
+  // Teleport lookup keyed by numeric teleport id (e.g. 151 -> 肯特村莊).
+  const teleportsById = new Map();
+  for (const tp of teleports) {
+    if (!tp || typeof tp !== 'object') continue;
+    if (tp.id === null || tp.id === undefined || tp.id === '') continue;
+    const id = Number(tp.id);
+    if (Number.isFinite(id)) teleportsById.set(id, tp);
   }
 
   // Deterministic reachable map set: maps with portals, teleports, drop maps,
@@ -141,11 +164,22 @@ export function optimizeIndexes(raw) {
       dropPoints: drops.pts || {},
       portals,
       teleports,
+      teleportsById,
       shopBuy,
       shopSell,
       npcMake,
       mapNames,
       reachableMaps: [...reachable].sort((a, b) => a - b),
+      names,
+      npcsay,
+      npcfn,
+      npccards,
+      polys,
+      armorsets,
+      skillLearn,
+      'skill-learn': skillLearn,
+      spellwhere,
+      spract,
     },
   };
 }
