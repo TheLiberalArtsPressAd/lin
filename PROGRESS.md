@@ -1,13 +1,13 @@
 # 進度總覽（PROGRESS）
 
 > 最後更新：2026-12-25
-> 目前分支／commit：`main` @ `7caf3c6`（TASK-002～004 程式；TASK-005 文件 commit 見 `WORK_LOG.md`）
+> 目前分支／commit：`main` @ `e3dbd7f`（TASK-002～005 程式與文件；TASK-005 最終紀錄 commit 見 `WORK_LOG.md`）
 > Repo：`https://github.com/TheLiberalArtsPressAd/lin`
 
 ## 目前狀態
 
 - 專案階段：LinWeb-Fast Plan C **Milestone 1→3 已完成**（純前端單機引擎＋Overlay 伺服器，零 WASM／PCK／XOR）
-- Git：`main` 追蹤 `origin/main`；程式 commits `59f40f7`（TASK-002／003）、`7caf3c6`（TASK-004）；文件 commit 與 push 結果見 `WORK_LOG.md`
+- Git：`main` 追蹤 `origin/main`；本輪 commits `59f40f7`（TASK-002／003）、`7caf3c6`（TASK-004）、`e3dbd7f`（TASK-005 文件），已推送至 `origin/main`（遠端 `refs/heads/main` = `e3dbd7fb5f03a14b55c03aaf489d1bc0ac842bf4`；最終紀錄 commit 見 `WORK_LOG.md`）
 - 最近一次驗證（2026-12-25）：
   - `node --check` 全部 12 個 `.js`／`.mjs` 檔案 → 全部 OK
   - `npm test`（`node tests/smoke.mjs`）→ **11 tests／11 pass／0 fail**（約 0.24 秒，exit 0）
@@ -56,4 +56,4 @@
 - 素材鏡像未隨 repo 提供；其他機器執行 `serve.mjs` 需自備同層 `../奇岩版天堂/website/`（含 `../奇岩版天堂/.mirror-work/ingame/...` 碰撞資料 fallback）。
 - 規格要求 Edge＋Playwright；因專案零 npm 依賴且環境無 Playwright，改用「本機 Edge headless ＋ Node 內建 WebSocket 直接送 CDP」腳本（置於暫存目錄，不納入版控），驗證流程與截圖等價。
 - 原始鏡像未被修改；`serve.mjs` 僅在找不到檔案時於回應層處理。
-- Push 結果：見 `WORK_LOG.md`。
+- Push 結果：成功（`origin/main` `2cbaf9f..e3dbd7f`，`git ls-remote origin refs/heads/main` 驗證為 `e3dbd7fb5f03a14b55c03aaf489d1bc0ac842bf4`；最終紀錄 commit 接續推送並驗證，見 `WORK_LOG.md`）。

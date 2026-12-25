@@ -2,6 +2,22 @@
 
 > 新紀錄加在最上方。
 
+## 2026-12-25 — TASK-005（續）：記錄 commit hash 與遠端驗證
+
+- **變更檔案**：`PROGRESS.md`、`NEXT_TASK.md`、`WORK_LOG.md`
+- **修改摘要**：記錄本輪 TASK-002～005 的 commit hash（`59f40f7`、`7caf3c6`、`e3dbd7f`）與 push／遠端驗證結果；Plan C Milestone 1→3 全數完成。
+- **測試與錯誤檢查**：
+  - push 前已 `git fetch origin`（無遠端新 commit），`main...origin/main` 領先 3 個 commit。
+  - `git push origin main` → `2cbaf9f..e3dbd7f  main -> main`（exit 0）。
+  - `git ls-remote origin refs/heads/main` → `e3dbd7fb5f03a14b55c03aaf489d1bc0ac842bf4`，與本機 `git rev-parse HEAD` 一致。
+  - 本紀錄 commit 建立後再次 push，並以 `git ls-remote origin refs/heads/main` 驗證最終 main tip。
+- **Commit**：
+  - `59f40f7` `feat(TASK-002,TASK-003): add smoke tests and implement local engine, data-loader indexes and protocol bridge`
+  - `7caf3c6` `fix(TASK-004): silence optional-asset 404s and add compression and 304 caching in serve.mjs`
+  - `e3dbd7f` `docs(TASK-005): update progress docs with Milestone 1-3 verification and E2E results`
+  - 本紀錄 commit：`docs(TASK-005): record task commit hashes and remote verification`（push 後由 `git ls-remote` 驗證）
+- **Push**：`origin/main` `2cbaf9f..e3dbd7f` 成功（遠端 `e3dbd7fb5f03a14b55c03aaf489d1bc0ac842bf4`）；本紀錄 commit 接續 push 成功並驗證。
+
 ## 2026-12-25 — TASK-002～TASK-005：Plan C Milestone 1→3 完成、瀏覽器 E2E 與文件更新
 
 - **變更檔案**：

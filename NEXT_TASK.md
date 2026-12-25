@@ -14,7 +14,7 @@ Plan C Milestone 1→3 與 TASK-001～TASK-005 已完成，無進行中任務。
 ## 阻塞事項
 
 - 無。
-- Push 狀態：見 `WORK_LOG.md`（若 push 失敗會於該處與 `PROGRESS.md` 明確記錄）。
+- Push 狀態：已成功推送至 `origin/main`（`2cbaf9f..e3dbd7f`，最終紀錄 commit 接續推送；詳見 `WORK_LOG.md`）。
 
 ## 備註
 
