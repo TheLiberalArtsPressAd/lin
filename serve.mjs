@@ -10,6 +10,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -113,6 +115,15 @@ function cacheControlFor(urlPath) {
     if (urlPath.startsWith(prefix)) return IMMUTABLE_CACHE_CONTROL;
   }
   return REVALIDATE_CACHE_CONTROL;
+}
+
+const COMPRESSIBLE_TYPE = /^(?:text\/|application\/(?:javascript|json|xml|manifest\+json)|image\/svg\+xml)/;
+
+function pickEncoding(req) {
+  const accepted = String(req.headers['accept-encoding'] || '');
+  if (/\bbr\b/.test(accepted)) return 'br';
+  if (/\bgzip\b/.test(accepted)) return 'gzip';
+  return null;
 }
 
 function isInside(root, target) {
@@ -241,9 +252,25 @@ function parseRange(header, size) {
   return { start, end: Math.min(end, size - 1) };
 }
 
-async function serveStatic(req, res, urlPath) {
+async function serveStatic(req, res, urlPath, searchParams) {
   const resolved = await resolveStatic(urlPath);
   if (!resolved) {
+    // Optional assets the mirror never captured. The live site also answers
+    // 404 for these, and the client already has graceful fallbacks:
+    //  - minimap ground tiles (/data/maps/m*/mm*_*.png): 204 still fires
+    //    <img> onerror so world.js draws its flags-grid fallback, but Chrome
+    //    does not log a network error for a 2xx status.
+    if (/^\/data\/maps\/m\d+\/mm\d+_\d+\.png$/.test(urlPath)) {
+      res.writeHead(204, { 'Cache-Control': 'no-cache' });
+      res.end();
+      return;
+    }
+    //  - effect direction metadata (/gfx/<id>.json, requested without ?r=).
+    //    look.js falls back to its built-in table when `subs` is empty.
+    if (/^\/gfx\/\d+\.json$/.test(urlPath) && !(searchParams && searchParams.has('r'))) {
+      sendJson(res, 200, { subs: [] }, { 'Cache-Control': 'no-cache' });
+      return;
+    }
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Not Found');
     return;
@@ -256,6 +283,31 @@ async function serveStatic(req, res, urlPath) {
 
   const { filePath, stat } = resolved;
   const total = stat.size;
+  const ext = path.extname(filePath);
+  const contentType = (ext === '' && /(^|\/)ways$/.test(urlPath))
+    ? 'application/json; charset=utf-8'
+    : contentTypeFor(filePath);
+  const cacheControl = cacheControlFor(urlPath);
+  const etag = `W/"${total.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+
+  // Conditional requests: keep no-cache modules/data fresh via cheap 304s.
+  const inm = req.headers['if-none-match'];
+  const ims = req.headers['if-modified-since'];
+  const imsMs = ims ? Date.parse(ims) : NaN;
+  const notModified = inm
+    ? String(inm).split(',').some((tag) => tag.trim() === etag || tag.trim() === '*')
+    : (Number.isFinite(imsMs) && Math.floor(stat.mtimeMs / 1000) <= Math.floor(imsMs / 1000));
+  if (notModified) {
+    res.writeHead(304, {
+      'Cache-Control': cacheControl,
+      'ETag': etag,
+      'Last-Modified': stat.mtime.toUTCString(),
+      'Vary': 'Accept-Encoding',
+    });
+    res.end();
+    return;
+  }
+
   const range = parseRange(req.headers.range, total);
   if (range && range.invalid) {
     res.writeHead(416, {
@@ -270,16 +322,24 @@ async function serveStatic(req, res, urlPath) {
   const start = range ? range.start : 0;
   const end = range ? range.end : total - 1;
   const length = total === 0 ? 0 : end - start + 1;
+  const compressible = COMPRESSIBLE_TYPE.test(contentType);
+  const encoding = (req.method === 'GET' && !range && length > 1024 && compressible)
+    ? pickEncoding(req)
+    : null;
   const headers = {
-    'Content-Type': (path.extname(filePath) === '' && /(^|\/)ways$/.test(urlPath))
-      ? 'application/json; charset=utf-8'
-      : contentTypeFor(filePath),
+    'Content-Type': contentType,
     'Content-Length': String(length),
     'Accept-Ranges': 'bytes',
-    'Cache-Control': cacheControlFor(urlPath),
+    'Cache-Control': cacheControl,
     'Last-Modified': stat.mtime.toUTCString(),
+    'ETag': etag,
     'X-Content-Type-Options': 'nosniff',
   };
+  if (compressible) headers['Vary'] = 'Accept-Encoding';
+  if (encoding) {
+    delete headers['Content-Length'];
+    headers['Content-Encoding'] = encoding;
+  }
   if (range) {
     headers['Content-Range'] = `bytes ${start}-${end}/${total}`;
   }
@@ -290,6 +350,15 @@ async function serveStatic(req, res, urlPath) {
   }
 
   const stream = fs.createReadStream(filePath, { start, end });
+  if (encoding) {
+    const encoder = encoding === 'br'
+      ? zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } })
+      : zlib.createGzip({ level: 6 });
+    pipeline(stream, encoder, res, (error) => {
+      if (error && error.code !== 'ERR_STREAM_PREMATURE_CLOSE' && !res.destroyed) res.destroy();
+    });
+    return;
+  }
   stream.on('error', () => {
     if (!res.headersSent) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -352,7 +421,7 @@ export function createServer() {
         res.end('Method Not Allowed');
         return;
       }
-      await serveStatic(req, res, urlPath);
+      await serveStatic(req, res, urlPath, url.searchParams);
     } catch (error) {
       if (!res.headersSent) {
         res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
